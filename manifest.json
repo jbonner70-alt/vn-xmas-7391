@@ -1,0 +1,9 @@
+{
+  "name": "Get Out of Jail Free",
+  "short_name": "Jail Free",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#1a1a1a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
