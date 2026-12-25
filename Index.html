@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1a1a1a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Get Out of Jail Free</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#1a1a1a;color:#fff;font-family:Georgia,serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+  h1{font-size:1.1rem;letter-spacing:3px;text-transform:uppercase;color:#f5c542;margin:0 0 14px}
+  #stage{position:relative;width:min(88vw,360px);height:min(60vh,480px)}
+  .card{position:absolute;inset:0;background:#fff8e1;color:#222;border:6px solid #222;border-radius:18px;
+        padding:22px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;
+        box-shadow:0 10px 30px #000a;transition:transform .5s,opacity .5s;transform-origin:center}
+  .card .top{font-size:.8rem;letter-spacing:2px;font-weight:bold;border-bottom:3px double #222;padding-bottom:8px}
+  .card .emoji{font-size:4.2rem}
+  .card .title{font-size:1.6rem;font-weight:bold;line-height:1.15}
+  .card .fine{font-size:.75rem;font-style:italic;opacity:.75}
+  .card.used{filter:grayscale(1) brightness(.4)}
+  button{font:bold 1rem Georgia;border:0;border-radius:30px;padding:14px 26px;margin:6px;cursor:pointer}
+  #use{background:#d32f2f;color:#fff;font-size:1.1rem;padding:16px 34px}
+  .nav{background:#333;color:#fff}
+  #fire{position:fixed;inset:0;pointer-events:none;z-index:9}
+  #msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
+       background:#000c;z-index:10;text-align:center;padding:30px}
+  #msg h2{font-size:2rem;color:#ff9800}
+  .burning{animation:shake .08s infinite}
+  @keyframes shake{50%{transform:translate(2px,-2px) rotate(1deg)}}
+  .ash{transform:scale(.2) rotate(25deg);opacity:0}
+</style>
+</head>
+<body>
+<h1>Get Out of Jail Free</h1>
+<div id="stage"></div>
+<div>
+  <button class="nav" id="prev">◀</button>
+  <button id="use">USE THIS CARD</button>
+  <button class="nav" id="next">▶</button>
+</div>
+<p id="count" style="opacity:.6"></p>
+<canvas id="fire"></canvas>
+<div id="msg"><h2>🔥 CARD REDEEMED 🔥</h2><p id="msgtxt"></p><button class="nav" onclick="msg.style.display='none'">OK</button></div>
+
+<script>
+let HIS_NUMBER = localStorage.getItem("hisNumber") || "";
+function askNumber(){
+  const n = prompt("Setup: enter the number that receives the text (with country code, like +15551234567)", HIS_NUMBER);
+  if(n){
+    HIS_NUMBER = n.replace(/[^\d+]/g,"");
+    localStorage.setItem("hisNumber", HIS_NUMBER);
+  }
+}
+const HER_NAME = "Vanessa";
+
+const CARDS = [
+ ["🍳","I don't want to make dinner","Takeout is now on him. Any cuisine. No questions."],
+ ["🧽","I don't want to do the dishes","Valid for one full sink, including the pan that 'needs to soak.'"],
+ ["🌶️","I don't want to do that spicy thing","Zero explanation required. Rain check available upon request."],
+ ["🧺","I don't want to fold laundry","Good for one entire mountain. He will even match the socks."],
+ ["🛒","I don't want to go grocery shopping","He goes. With a list. And does not come back with chips only."],
+ ["🧸","Kid bedtime duty: NOT TONIGHT","Bath, books, and the fifth glass of water are all his."],
+ ["📺","I pick what we watch. No debate.","Includes the right to rewatch it. Again."],
+ ["🛁","One hour of uninterrupted bath","Door locked. Candles lit. He guards the hallway."],
+ ["🛌","Sleep in. All the way in.","Coffee delivered to bed at her chosen hour."],
+ ["🗑️","I don't want to take out the trash","Also covers the recycling and that weird bin by the garage."],
+ ["🙅‍♀️","I don't want to talk to anyone's relatives","Valid for one phone call or one visit."],
+ ["💆‍♀️","Foot rub, 20 minutes, no complaining","Lotion provided by the management."],
+ ["🚗","I don't want to drive","He is the chauffeur. Seat warmers on."],
+ ["🧹","I don't want to clean the bathroom","Toilet included. No exceptions, no sighing."],
+ ["🍷","Wine, couch, and zero responsibilities","Everything else is paused for the evening."],
+ ["👑","Queen for a day","Any one reasonable request, honored without eye-rolling."],
+ ["💬","I'm right and we're moving on","Ends any one disagreement. Terms nonnegotiable."]
+];
+
+let used = JSON.parse(localStorage.getItem("usedCards")||"[]");
+let i = 0;
+const stage = document.getElementById("stage");
+
+function render(){
+  stage.innerHTML="";
+  const [e,t,f] = CARDS[i];
+  const c = document.createElement("div");
+  c.className = "card"+(used.includes(i)?" used":"");
+  c.id="card";
+  c.innerHTML = `<div class="top">OFFICIAL • GET OUT OF JAIL FREE</div>
+    <div class="emoji">${used.includes(i)?"💨":e}</div>
+    <div class="title">${used.includes(i)?"ALREADY BURNED<br><small>(nice try)</small>":t}</div>
+    <div class="fine">${f}</div>`;
+  stage.appendChild(c);
+  document.getElementById("count").textContent =
+    `Card ${i+1} of ${CARDS.length} • ${CARDS.length-used.length} left`;
+}
+prev.onclick=()=>{i=(i-1+CARDS.length)%CARDS.length;render()};
+next.onclick=()=>{i=(i+1)%CARDS.length;render()};
+
+use.onclick=()=>{
+  if(!HIS_NUMBER){ askNumber(); if(!HIS_NUMBER) return; }
+  if(used.includes(i)){alert("That one's already ash. Pick another!");return;}
+  const text = `${HER_NAME} is using her Get Out of Jail Free card: "${CARDS[i][1]}"`;
+  window.location.href = `sms:${HIS_NUMBER}?&body=${encodeURIComponent(text)}`;
+  burn(i);
+};
+
+const cv = document.getElementById("fire"), ctx = cv.getContext("2d");
+function burn(idx){
+  const card = document.getElementById("card");
+  card.classList.add("burning");
+  cv.width=innerWidth; cv.height=innerHeight;
+  const r = card.getBoundingClientRect();
+  let parts=[], t=0;
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  function spawn(){
+    for(let k=0;k<14;k++) parts.push({
+      x:r.left+Math.random()*r.width, y:r.top+r.height*(1-t/140)+Math.random()*30,
+      vx:(Math.random()-.5)*1.5, vy:-1-Math.random()*3, life:1, s:10+Math.random()*24});
+  }
+  (function loop(){
+    t++;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.globalCompositeOperation="lighter";
+    if(t<140) spawn();
+    parts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.life-=.02; p.s*=.985;
+      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s);
+      g.addColorStop(0,`rgba(255,${180*p.life|0},40,${p.life})`);
+      g.addColorStop(1,"rgba(255,40,0,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.s,0,7); ctx.fill();
+    });
+    parts=parts.filter(p=>p.life>0);
+    card.style.filter=`brightness(${Math.max(.1,1-t/120)}) sepia(${Math.min(1,t/60)})`;
+    card.style.clipPath=`inset(0 0 ${Math.min(100,t/1.4)}% 0)`;
+    if(t<190) requestAnimationFrame(loop);
+    else{
+      ctx.clearRect(0,0,cv.width,cv.height);
+      used.push(idx); localStorage.setItem("usedCards",JSON.stringify(used));
+      msgtxt.textContent=`"${CARDS[idx][1]}" has been redeemed. Message sent to your husband. He is already on it.`;
+      msg.style.display="flex"; render();
+    }
+  })();
+}
+render();if(!HIS_NUMBER) setTimeout(askNumber, 400);
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+let hold; const h1 = document.querySelector("h1");
+h1.addEventListener("touchstart", ()=>{ hold = setTimeout(askNumber, 1500); });
+h1.addEventListener("touchend", ()=>clearTimeout(hold));
+</script>
+</body>
+</html>
